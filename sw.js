@@ -1,5 +1,5 @@
 // Nevplan service worker: ทำให้แอปเปิดได้แม้ไม่มีเน็ต
-const CACHE = 'nevplan-v2';
+const CACHE = 'nevplan-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

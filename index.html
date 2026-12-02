@@ -129,6 +129,15 @@
   .help { font-size: 14px; line-height: 1.6; }
   .help ol { padding-left: 20px; margin: 8px 0 0; }
   :root[data-theme="dark"] .toast { background: #2A2F3A; border: 1px solid #3A4150; }
+  .daybar { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 4px; padding: 2px 16px 6px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .daybar::-webkit-scrollbar { display: none; }
+  .dchip { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 74px;
+    padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+  .dchip b { font-size: 14px; } .dchip span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .dchip.today { border-color: var(--primary); }
+  .dchip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .dchip.on span { color: rgba(255,255,255,.85); }
   .gearrow { display: flex; gap: 2px; }
   .thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .thumbs img { flex: none; width: 76px; height: 76px; object-fit: cover; border-radius: 10px; background: var(--border); }
@@ -473,15 +482,59 @@ function mapsUrl(s) {
   return place ? `https://maps.apple.com/?q=${q(place)}` : '';
 }
 
+/* ---------- ตัวเลือกวัน ---------- */
+const DAYSEL_KEY = 'nevplan:daysel';
+function tripDays(trip) {
+  const set = new Set();
+  for (let d = parseLocal(trip.startDate); localStr(d).slice(0, 10) <= trip.endDate; d.setDate(d.getDate() + 1)) {
+    set.add(localStr(d).slice(0, 10));
+    if (set.size > 400) break;
+  }
+  trip.steps.forEach((s) => s.time && set.add(s.time.slice(0, 10)));
+  const days = [...set].sort();
+  if (trip.steps.some((s) => !s.time)) days.push('none');
+  return days;
+}
+// ค่าเริ่มต้น: ถ้าวันนี้อยู่ในทริป แสดงวันนี้ ไม่งั้นแสดงทั้งหมด
+// ถ้าเลือกเองไว้ จะจำไว้จนถึงสิ้นวัน วันใหม่จะกลับมาแสดงวันนี้อัตโนมัติ
+function getDaySel(trip) {
+  const today = todayStr();
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(DAYSEL_KEY)) || {}; } catch (e) {}
+  const saved = m[trip.id];
+  const days = tripDays(trip);
+  if (saved && saved.on === today && (saved.v === 'all' || days.includes(saved.v))) return saved.v;
+  return days.includes(today) ? today : 'all';
+}
+function setDaySel(trip, v) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(DAYSEL_KEY)) || {}; } catch (e) {}
+  m[trip.id] = { v, on: todayStr() };
+  try { localStorage.setItem(DAYSEL_KEY, JSON.stringify(m)); } catch (e) {}
+}
+
 function viewTrip(trip) {
   const steps = trip.steps;
   const done = steps.filter((s) => s.done).length;
   const nextIdx = steps.findIndex((s) => !s.done);
-  const dayKey = (s) => (s.time ? s.time.slice(0, 10) : '');
+  const dayKey = (s) => (s.time ? s.time.slice(0, 10) : 'none');
+  const dayNo = (d) => dayDiff(trip.startDate, d) + 1;
   const dayLabel = (s) => {
     if (!s.time) return 'ไม่ระบุเวลา';
-    const n = dayDiff(trip.startDate, s.time) + 1;
+    const n = dayNo(s.time);
     return (n >= 1 ? `วันที่ ${n} · ` : '') + fmtDate(s.time);
+  };
+
+  const days = tripDays(trip);
+  const sel = getDaySel(trip);
+  const today = todayStr();
+  const shown = steps.map((s, i) => ({ s, i })).filter(({ s }) => sel === 'all' || dayKey(s) === sel);
+  const dayChip = (d) => {
+    if (d === 'all') return { top: 'ทั้งหมด', sub: `${steps.length} ขั้นตอน` };
+    if (d === 'none') return { top: 'ไม่ระบุเวลา', sub: `${steps.filter((s) => !s.time).length} ขั้นตอน` };
+    const n = dayNo(d), dt = parseLocal(d);
+    const top = d === today ? 'วันนี้' : (n >= 1 && d <= trip.endDate ? `วันที่ ${n}` : 'นอกทริป');
+    return { top, sub: `${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]}` };
   };
 
   $app.innerHTML = `
@@ -492,16 +545,24 @@ function viewTrip(trip) {
         ${trip.destination ? `<div class="meta">📍 ${esc(trip.destination)}</div>` : ''}
         <div class="meta">📅 ${fmtRange(trip.startDate, trip.endDate)} · ${tripStatus(trip)}</div>
         <div class="meta">✅ เสร็จแล้ว ${done}/${steps.length} ขั้นตอน</div>
-        ${trip.notes ? `<div class="notes">${esc(trip.notes)}</div>` : ''}
+        ${trip.notes ? `<div class="notes">${linkify(trip.notes)}</div>` : ''}
         ${steps.some((s) => s.time) ? `<div class="actions"><button class="mini" data-act="calTrip">📅 เพิ่มทั้งทริปลงปฏิทิน</button></div>` : ''}
       </div>
 
       <div class="sec"><h2>ขั้นตอนการเดินทาง</h2>
         ${steps.length > 1 ? `<button class="link" style="font-size:14px" data-act="sortTime">เรียงตามเวลา</button>` : ''}</div>
+      ${steps.length ? `<div class="daybar" id="daybar">${['all', ...days].map((d) => {
+        const c = dayChip(d);
+        const cnt = d === 'all' ? 0 : steps.filter((s) => dayKey(s) === d).length;
+        const allDone = cnt > 0 && steps.filter((s) => dayKey(s) === d).every((s) => s.done);
+        return `<button class="dchip ${d === sel ? 'on' : ''} ${d === today ? 'today' : ''}" data-act="day" data-day="${d}">
+          <b>${c.top}${allDone ? ' ✓' : ''}</b><span>${c.sub}</span></button>`;
+      }).join('')}</div>` : ''}
       ${!steps.length ? `<p class="muted" style="line-height:1.5">ยังไม่มีขั้นตอน กด "เพิ่มขั้นตอน" เพื่อบันทึก เช่น นั่ง BTS ไปหมอชิต → ต่อรถทัวร์ → เช็กอินที่พัก</p>` : ''}
+      ${steps.length && !shown.length ? `<p class="muted" style="line-height:1.5;text-align:center;padding:24px 0">ไม่มีขั้นตอนในวันนี้<br>กด "เพิ่มขั้นตอน" เพื่อเพิ่มในวันนี้</p>` : ''}
       <div>
-      ${steps.map((s, i) => {
-        const showDay = i === 0 || dayKey(s) !== dayKey(steps[i - 1]);
+      ${shown.map(({ s, i }, k) => {
+        const showDay = k === 0 || dayKey(s) !== dayKey(shown[k - 1].s);
         const rem = REMINDERS.find((r) => r.v === s.reminder);
         const map = mapsUrl(s);
         return `${showDay ? `<div class="day">${dayLabel(s)}</div>` : ''}
@@ -516,15 +577,15 @@ function viewTrip(trip) {
             ${s.details ? `<div class="details">${linkify(s.details)}</div>` : ''}
             ${(s.links || []).length ? `<div class="links">${s.links.map((l) =>
               `<a class="lchip" href="${esc(l.url)}" target="_blank" rel="noopener" data-act="link">🔗 ${esc(linkLabel(l))}</a>`).join('')}</div>` : ''}
-            ${(s.images || []).length ? `<div class="thumbs">${s.images.map((id, k) =>
-              `<img data-img="${id}" data-act="view" data-step="${s.id}" data-i="${k}" alt="">`).join('')}</div>` : ''}
+            ${(s.images || []).length ? `<div class="thumbs">${s.images.map((id, n) =>
+              `<img data-img="${id}" data-act="view" data-step="${s.id}" data-i="${n}" alt="">`).join('')}</div>` : ''}
             ${s.cost ? `<div class="small muted" style="margin-top:6px">💰 ${esc(s.cost)}</div>` : ''}
             <div class="actions">
               ${map ? `<a class="mini" href="${map}" target="_blank" rel="noopener" data-act="link">🗺️ แผนที่</a>` : ''}
               ${s.time ? `<button class="mini" data-act="calStep" data-id="${s.id}">📅 ปฏิทิน</button>` : ''}
               <span class="spacer"></span>
-              <button class="mv" data-act="up" data-id="${s.id}" ${i === 0 ? 'disabled' : ''}>▲</button>
-              <button class="mv" data-act="down" data-id="${s.id}" ${i === steps.length - 1 ? 'disabled' : ''}>▼</button>
+              <button class="mv" data-act="up" data-id="${s.id}" ${k === 0 ? 'disabled' : ''}>▲</button>
+              <button class="mv" data-act="down" data-id="${s.id}" ${k === shown.length - 1 ? 'disabled' : ''}>▼</button>
             </div>
           </div>
         </div>`;
@@ -533,14 +594,21 @@ function viewTrip(trip) {
     </div>
     ${fab('+ เพิ่มขั้นตอน', 'newStep')}`;
   hydrateImages($app);
+  // เลื่อนแถบวันให้เห็นวันที่เลือก
+  const bar = document.getElementById('daybar');
+  const on = bar && bar.querySelector('.dchip.on');
+  if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 60;
 }
 
 /* ---------- ฟอร์มขั้นตอน ---------- */
 function viewStepForm(trip, step) {
   let defTime;
   if (!step) {
-    const last = [...trip.steps].reverse().find((x) => x.time);
-    defTime = last ? localStr(new Date(parseLocal(last.time).getTime() + 3600000)) : trip.startDate + 'T08:00';
+    const sel = getDaySel(trip);
+    const pool = /^\d{4}-/.test(sel) ? trip.steps.filter((x) => x.time && x.time.startsWith(sel)) : trip.steps;
+    const last = [...pool].reverse().find((x) => x.time);
+    defTime = last ? localStr(new Date(parseLocal(last.time).getTime() + 3600000))
+      : (/^\d{4}-/.test(sel) ? sel : trip.startDate) + 'T08:00';
   }
   const s = step || { type: 'transport', mode: 'bts', title: '', from: '', to: '', time: defTime, details: '', cost: '', reminder: 30 };
   // สถานะชั่วคราวของฟอร์ม (ยังไม่บันทึกจนกว่าจะกดบันทึก)
@@ -729,7 +797,7 @@ function viewSettings() {
         <li>กด "เพิ่มทั้งหมด" แล้วเลือกปฏิทิน</li></ol>
         ถ้าแก้เวลาภายหลัง ให้ลบนัดเก่าในปฏิทินแล้วเพิ่มใหม่
       </div>
-      <p class="muted small" style="text-align:center;margin-top:20px">Nevplan เวอร์ชัน 1.1</p>
+      <p class="muted small" style="text-align:center;margin-top:20px">Nevplan เวอร์ชัน 1.2</p>
     </div>`;
   document.getElementById('themeForm').addEventListener('change', (e) => setTheme(e.target.value));
 }
@@ -873,12 +941,15 @@ $app.addEventListener('click', (e) => {
       s.done = !s.done; save(); render(); break;
     }
     case 'up': case 'down': {
-      const i = trip.steps.findIndex((x) => x.id === el.dataset.id);
-      const j = act === 'up' ? i - 1 : i + 1;
-      if (j < 0 || j >= trip.steps.length) break;
+      const ids = [...$app.querySelectorAll('.step .check')].map((b) => b.dataset.id);
+      const k = ids.indexOf(el.dataset.id), k2 = act === 'up' ? k - 1 : k + 1;
+      if (k < 0 || k2 < 0 || k2 >= ids.length) break;
+      const i = trip.steps.findIndex((x) => x.id === ids[k]);
+      const j = trip.steps.findIndex((x) => x.id === ids[k2]);
       [trip.steps[i], trip.steps[j]] = [trip.steps[j], trip.steps[i]];
       save(); render(); break;
     }
+    case 'day': setDaySel(trip, el.dataset.day); render(); break;
     case 'sortTime':
       trip.steps.sort((a, b) => (!a.time && !b.time) ? 0 : !a.time ? 1 : !b.time ? -1 : a.time.localeCompare(b.time));
       save(); render(); toast('เรียงตามเวลาแล้ว'); break;

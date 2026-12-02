@@ -12,12 +12,29 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <title>Nevplan</title>
+<script>
+  (function () {
+    var pref = 'auto';
+    try { pref = localStorage.getItem('nevplan:theme') || 'auto'; } catch (e) {}
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
 <style>
   :root {
     --bg: #F4F6FB; --card: #fff; --primary: #2F6BFF; --primary-soft: #E7EEFF;
     --text: #1B1F2A; --muted: #7A8194; --border: #E3E7EF;
-    --danger: #E5484D; --success: #22A06B;
+    --danger: #E5484D; --danger-soft: #FDECEC; --success: #22A06B;
+    --header-bg: rgba(244,246,251,.92); --shadow: 0 2px 8px rgba(0,0,0,.05);
     --top: env(safe-area-inset-top); --bottom: env(safe-area-inset-bottom);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1115; --card: #1A1D24; --primary: #5B8CFF; --primary-soft: rgba(91,140,255,.16);
+    --text: #E8EAF0; --muted: #8B93A7; --border: #2A2F3A;
+    --danger: #FF6B6B; --danger-soft: rgba(255,107,107,.14); --success: #2FBF7F;
+    --header-bg: rgba(15,17,21,.9); --shadow: none;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -28,7 +45,7 @@
   a { color: var(--primary); text-decoration: none; }
 
   .header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center;
-    padding: calc(var(--top) + 8px) 16px 10px; background: rgba(244,246,251,.92);
+    padding: calc(var(--top) + 8px) 16px 10px; background: var(--header-bg);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border); }
   .header .side { width: 80px; } .header .side.r { text-align: right; }
@@ -43,7 +60,7 @@
   .gear { font-size: 24px; padding: 6px; }
 
   .wrap { padding: 16px; }
-  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
   .list { display: grid; gap: 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .name { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -64,7 +81,7 @@
     font-size: 16px; font-weight: 700; background: var(--primary); color: #fff; }
   .btn:active { opacity: .7; }
   .btn.soft { background: var(--primary-soft); color: var(--primary); }
-  .btn.danger { background: #FDECEC; color: var(--danger); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); }
   .btn + .btn { margin-top: 12px; }
 
   label.f { display: block; margin-bottom: 16px; }
@@ -89,7 +106,7 @@
   .step { display: flex; gap: 10px; position: relative; }
   .step:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 44px; bottom: -6px; width: 2px; background: var(--border); }
   .check { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--primary);
-    background: #fff; margin-top: 14px; color: #fff; font-weight: 800; font-size: 15px; position: relative; z-index: 1; }
+    background: var(--card); margin-top: 14px; color: #fff; font-weight: 800; font-size: 15px; position: relative; z-index: 1; }
   .step.done .check { background: var(--success); border-color: var(--success); }
   .scard { flex: 1; min-width: 0; margin-bottom: 10px; padding: 14px; cursor: pointer; }
   .step.next .scard { box-shadow: 0 0 0 2px var(--primary); }
@@ -111,11 +128,43 @@
     z-index: 20; max-width: 90vw; text-align: center; }
   .help { font-size: 14px; line-height: 1.6; }
   .help ol { padding-left: 20px; margin: 8px 0 0; }
+  :root[data-theme="dark"] .toast { background: #2A2F3A; border: 1px solid #3A4150; }
+  .gearrow { display: flex; gap: 2px; }
+  .thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .thumbs img { flex: none; width: 76px; height: 76px; object-fit: cover; border-radius: 10px; background: var(--border); }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .lchip { font-size: 13px; padding: 5px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--primary);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .details a { word-break: break-all; }
+  .imggrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .imggrid .cell { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--border); }
+  .imggrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .imggrid .x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 14px; }
+  .imggrid .add { display: flex; align-items: center; justify-content: center; flex-direction: column;
+    border: 1.5px dashed var(--primary); background: transparent; color: var(--primary); font-size: 13px; gap: 2px; }
+  .imggrid .add b { font-size: 26px; font-weight: 400; line-height: 1; }
+  .linklist { margin-bottom: 8px; }
+  .linkrow { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  .linkrow .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .linkrow button { color: var(--danger); font-size: 14px; }
+  .addlink { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px; }
+  .addlink .btn { width: auto; padding: 0 16px; }
+  .viewer { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.94); display: flex;
+    align-items: center; justify-content: center; touch-action: pan-y; }
+  .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; }
+  .viewer .vbar { position: absolute; top: calc(var(--top) + 10px); left: 16px; right: 16px; display: flex;
+    justify-content: space-between; align-items: center; color: #fff; font-size: 15px; }
+  .viewer .vbar button { color: #fff; font-size: 16px; padding: 8px 12px; background: rgba(255,255,255,.15); border-radius: 999px; }
+  .viewer .nav { position: absolute; top: 50%; transform: translateY(-50%); color: #fff; font-size: 34px; padding: 20px 12px; opacity: .8; }
+  .viewer .nav.l { left: 0; } .viewer .nav.r { right: 0; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="imageFile" accept="image/*" multiple hidden>
 
 <script>
 'use strict';
@@ -155,6 +204,105 @@ const HINT = {
 let trips = load();
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(trips)); } catch (e) { toast('บันทึกไม่สำเร็จ: พื้นที่เต็ม'); } }
+
+/* ---------- ธีม (โหมดกลางคืน) ---------- */
+const THEMES = [{ value: 'auto', label: '📱 ตามเครื่อง' }, { value: 'light', label: '☀️ สว่าง' }, { value: 'dark', label: '🌙 มืด' }];
+const themePref = () => { try { return localStorage.getItem('nevplan:theme') || 'auto'; } catch (e) { return 'auto'; } };
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  const pref = themePref();
+  const dark = pref === 'dark' || (pref === 'auto' && darkMQ && darkMQ.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0F1115' : '#F4F6FB';
+}
+function setTheme(v) { try { localStorage.setItem('nevplan:theme', v); } catch (e) {} applyTheme(); }
+if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', applyTheme);
+applyTheme();
+
+/* ---------- รูปภาพ (เก็บใน IndexedDB ของเครื่อง) ---------- */
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise((res, rej) => {
+    const r = indexedDB.open('nevplan', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function idb(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction('images', mode);
+    const req = fn(tx.objectStore('images'));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+const imgPut = (id, blob) => idb('readwrite', (s) => s.put(blob, id));
+const imgGet = (id) => idb('readonly', (s) => s.get(id));
+const imgDel = (id) => idb('readwrite', (s) => s.delete(id));
+const imgKeys = () => idb('readonly', (s) => s.getAllKeys());
+
+const urlCache = new Map();
+async function imgUrl(id) {
+  if (urlCache.has(id)) return urlCache.get(id);
+  const blob = await imgGet(id).catch(() => null);
+  if (!blob) return '';
+  const u = URL.createObjectURL(blob);
+  urlCache.set(id, u);
+  return u;
+}
+function hydrateImages(root = document) {
+  root.querySelectorAll('img[data-img]').forEach(async (el) => { el.src = await imgUrl(el.dataset.img); });
+}
+async function deleteImages(ids) {
+  for (const id of ids || []) {
+    await imgDel(id).catch(() => {});
+    if (urlCache.has(id)) { URL.revokeObjectURL(urlCache.get(id)); urlCache.delete(id); }
+  }
+}
+// ย่อรูปให้ด้านยาวไม่เกิน 1600px เพื่อประหยัดพื้นที่
+function compressImage(file, max = 1600, q = 0.82) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/jpeg', q);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    im.src = url;
+  });
+}
+// ลบรูปที่ไม่มีขั้นตอนไหนใช้แล้ว
+async function gcImages() {
+  try {
+    const used = new Set(trips.flatMap((t) => t.steps.flatMap((s) => s.images || [])));
+    const keys = await imgKeys();
+    await deleteImages(keys.filter((k) => !used.has(k)));
+  } catch (e) {}
+}
+const blobToDataURL = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+const dataURLToBlob = (d) => fetch(d).then((r) => r.blob());
+
+/* ---------- ลิงก์ ---------- */
+function normUrl(u) {
+  u = u.trim();
+  if (!u) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  return u;
+}
+function linkLabel(l) {
+  if (l.label) return l.label;
+  try { const h = new URL(l.url).hostname.replace(/^www\./, ''); return h || l.url; } catch (e) { return l.url; }
+}
+// แปลงลิงก์ในข้อความรายละเอียดให้กดได้
+const linkify = (text) => esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" data-act="link">$1</a>');
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -248,7 +396,8 @@ function viewList() {
   const list = [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate));
   $app.innerHTML = `
     <div class="brand"><div><h1>Nevplan</h1><p>วางแผนการเดินทางทีละขั้นตอน</p></div>
-      <button class="gear" data-act="nav" data-to="#/settings" aria-label="ตั้งค่า">⚙️</button></div>
+      <div class="gearrow"><button class="gear" data-act="themeToggle" aria-label="โหมดกลางคืน">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
+      <button class="gear" data-act="nav" data-to="#/settings" aria-label="ตั้งค่า">⚙️</button></div></div>
     <div class="wrap"><div class="list">
     ${list.length ? list.map((t) => {
       const total = t.steps.length, done = t.steps.filter((s) => s.done).length, st = tripStatus(t);
@@ -364,7 +513,11 @@ function viewTrip(trip) {
             <div class="stitle">${iconOf(s)} ${esc(s.title)}</div>
             ${s.type === 'transport' && (s.from || s.to) ? `<div class="route">${esc(s.from || '?')} → ${esc(s.to || '?')}</div>` : ''}
             ${s.type !== 'transport' && s.to ? `<div class="route">📍 ${esc(s.to)}</div>` : ''}
-            ${s.details ? `<div class="details">${esc(s.details)}</div>` : ''}
+            ${s.details ? `<div class="details">${linkify(s.details)}</div>` : ''}
+            ${(s.links || []).length ? `<div class="links">${s.links.map((l) =>
+              `<a class="lchip" href="${esc(l.url)}" target="_blank" rel="noopener" data-act="link">🔗 ${esc(linkLabel(l))}</a>`).join('')}</div>` : ''}
+            ${(s.images || []).length ? `<div class="thumbs">${s.images.map((id, k) =>
+              `<img data-img="${id}" data-act="view" data-step="${s.id}" data-i="${k}" alt="">`).join('')}</div>` : ''}
             ${s.cost ? `<div class="small muted" style="margin-top:6px">💰 ${esc(s.cost)}</div>` : ''}
             <div class="actions">
               ${map ? `<a class="mini" href="${map}" target="_blank" rel="noopener" data-act="link">🗺️ แผนที่</a>` : ''}
@@ -379,7 +532,7 @@ function viewTrip(trip) {
       </div>
     </div>
     ${fab('+ เพิ่มขั้นตอน', 'newStep')}`;
-  $app.dataset.trip = trip.id;
+  hydrateImages($app);
 }
 
 /* ---------- ฟอร์มขั้นตอน ---------- */
@@ -390,6 +543,8 @@ function viewStepForm(trip, step) {
     defTime = last ? localStr(new Date(parseLocal(last.time).getTime() + 3600000)) : trip.startDate + 'T08:00';
   }
   const s = step || { type: 'transport', mode: 'bts', title: '', from: '', to: '', time: defTime, details: '', cost: '', reminder: 30 };
+  // สถานะชั่วคราวของฟอร์ม (ยังไม่บันทึกจนกว่าจะกดบันทึก)
+  formState = { links: [...(s.links || [])], images: [...(s.images || [])], removed: [] };
 
   $app.innerHTML = `
     ${header(step ? 'แก้ไขขั้นตอน' : 'เพิ่มขั้นตอน', '#/trip/' + trip.id, `<button class="link b" data-act="submit">บันทึก</button>`)}
@@ -412,6 +567,12 @@ function viewStepForm(trip, step) {
       ${chips('reminder', REMINDERS.map((r) => ({ value: r.v, label: r.label })), s.reminder)}
       <label class="f"><span>รายละเอียด / วิธีไป</span><textarea name="details" id="details">${esc(s.details)}</textarea></label>
       <label class="f"><span>ค่าใช้จ่าย</span><input type="text" name="cost" value="${esc(s.cost)}" placeholder="เช่น 47 บาท"></label>
+      <span class="lbl">ลิงก์</span>
+      <div class="linklist" id="linkList"></div>
+      <div class="addlink"><input type="text" id="linkUrl" inputmode="url" autocapitalize="off" placeholder="วางลิงก์ เช่น ตั๋ว, Google Maps, เว็บโรงแรม"><button type="button" class="btn soft" data-act="addLink">เพิ่ม</button></div>
+      <input type="text" id="linkName" placeholder="ชื่อลิงก์ (ไม่ใส่ก็ได้)" style="margin-bottom:16px">
+      <span class="lbl">รูปภาพ</span>
+      <div class="imggrid" id="imgGrid"></div>
       <button class="btn" type="submit">บันทึก</button>
       <button class="btn soft" type="button" data-act="saveCal">บันทึก + เพิ่มลงปฏิทิน</button>
       ${step ? `<button class="btn danger" type="button" data-act="delStep">ลบขั้นตอน</button>` : ''}
@@ -430,6 +591,8 @@ function viewStepForm(trip, step) {
   };
   form.addEventListener('change', (e) => { if (e.target.name === 'type') sync(); });
   sync();
+  renderLinks();
+  renderImgGrid();
 
   const doSave = (alsoCal) => {
     const type = form.type.value, tr = type === 'transport';
@@ -439,8 +602,11 @@ function viewStepForm(trip, step) {
     let title = form.title.value.trim();
     if (!title && tr && (from || to)) title = `${modeOf(mode).label} ไป ${to || from}`;
     if (!title) { toast(tr ? 'กรุณาใส่ชื่อขั้นตอน หรือ ต้นทาง/ปลายทาง' : 'กรุณาใส่ชื่อขั้นตอน'); return; }
+    addPendingLink();
     const data = {
       type, mode, title, from, to,
+      links: [...formState.links],
+      images: [...formState.images],
       time: form.time.value || null,
       reminder: Number(form.reminder.value),
       details: form.details.value.trim(),
@@ -450,6 +616,7 @@ function viewStepForm(trip, step) {
     if (step) { Object.assign(step, data); saved = step; }
     else { saved = { id: uid(), done: false, ...data }; trip.steps.push(saved); }
     save();
+    deleteImages(formState.removed);
     if (alsoCal) {
       if (!saved.time) toast('ต้องระบุวันเวลาก่อนเพิ่มลงปฏิทิน');
       else openICS(buildICS(trip, [saved], false));
@@ -460,15 +627,96 @@ function viewStepForm(trip, step) {
   form._saveCal = () => doSave(true);
 }
 
+let formState = { links: [], images: [], removed: [] };
+function renderLinks() {
+  const box = document.getElementById('linkList');
+  if (!box) return;
+  box.innerHTML = formState.links.map((l, i) =>
+    `<div class="linkrow"><span>🔗</span><span class="t">${esc(linkLabel(l))}<br><span class="small muted">${esc(l.url)}</span></span>
+     <button type="button" data-act="removeLink" data-i="${i}">ลบ</button></div>`).join('');
+}
+function addPendingLink() {
+  const u = document.getElementById('linkUrl'), n = document.getElementById('linkName');
+  if (!u) return false;
+  const url = normUrl(u.value);
+  if (!url) return false;
+  formState.links.push({ url, label: n.value.trim() });
+  u.value = ''; n.value = '';
+  renderLinks();
+  return true;
+}
+function renderImgGrid() {
+  const g = document.getElementById('imgGrid');
+  if (!g) return;
+  g.innerHTML = formState.images.map((id, i) =>
+    `<div class="cell"><img data-img="${id}" data-act="viewForm" data-i="${i}" alt="">
+     <button type="button" class="x" data-act="removeImg" data-i="${i}">✕</button></div>`).join('') +
+    `<button type="button" class="cell add" data-act="addImg"><b>+</b>เพิ่มรูป</button>`;
+  hydrateImages(g);
+}
+const imageInput = document.getElementById('imageFile');
+imageInput.addEventListener('change', async () => {
+  const files = [...imageInput.files];
+  imageInput.value = '';
+  if (!files.length) return;
+  toast(`กำลังเพิ่ม ${files.length} รูป…`);
+  for (const f of files) {
+    try {
+      const blob = await compressImage(f);
+      const id = 'img_' + uid();
+      await imgPut(id, blob);
+      formState.images.push(id);
+    } catch (e) { toast('เพิ่มรูปไม่สำเร็จบางรูป'); }
+  }
+  renderImgGrid();
+});
+
+/* ---------- ดูรูปเต็มจอ ---------- */
+function openViewer(ids, start) {
+  if (!ids.length) return;
+  let i = start;
+  const v = document.createElement('div');
+  v.className = 'viewer';
+  v.innerHTML = `<div class="vbar"><span id="vcount"></span><button data-v="close">ปิด ✕</button></div>
+    <img id="vimg" alt=""><button class="nav l" data-v="prev">‹</button><button class="nav r" data-v="next">›</button>`;
+  document.body.appendChild(v);
+  const show = async () => {
+    v.querySelector('#vcount').textContent = `${i + 1} / ${ids.length}`;
+    v.querySelector('#vimg').src = await imgUrl(ids[i]);
+    v.querySelectorAll('.nav').forEach((b) => (b.style.display = ids.length > 1 ? '' : 'none'));
+  };
+  const step = (d) => { i = (i + d + ids.length) % ids.length; show(); };
+  v.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-v]');
+    if (!a) { if (e.target === v) v.remove(); return; }
+    if (a.dataset.v === 'close') v.remove();
+    if (a.dataset.v === 'prev') step(-1);
+    if (a.dataset.v === 'next') step(1);
+  });
+  let x0 = null;
+  v.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  v.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50 && ids.length > 1) step(dx < 0 ? 1 : -1);
+  });
+  show();
+}
+
 /* ---------- หน้าตั้งค่า / สำรองข้อมูล ---------- */
 function viewSettings() {
   const nSteps = trips.reduce((a, t) => a + t.steps.length, 0);
   $app.innerHTML = `
     ${header('ตั้งค่า', '#/')}
     <div class="wrap">
+      <div class="card" style="margin-bottom:16px">
+        <div class="name" style="margin-bottom:12px">ธีม</div>
+        <form id="themeForm">${chips('theme', THEMES, themePref())}</form>
+        <div class="muted small" style="margin-top:-6px">"ตามเครื่อง" จะสลับมืด/สว่างตามการตั้งค่าของ iPhone</div>
+      </div>
       <div class="card">
         <div class="name">สำรองข้อมูล</div>
-        <p class="muted" style="font-size:14px;line-height:1.5">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น (${trips.length} ทริป, ${nSteps} ขั้นตอน)
+        <p class="muted" style="font-size:14px;line-height:1.5">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น (${trips.length} ทริป, ${nSteps} ขั้นตอน) ไฟล์สำรองรวมรูปภาพด้วย
         ถ้าลบแอปออกจากหน้าจอโฮม ข้อมูลจะหาย ควรสำรองไว้ใน Files หรือ iCloud Drive เป็นระยะ</p>
         <button class="btn" data-act="export">⬆️ ส่งออกไฟล์สำรอง</button>
         <button class="btn soft" data-act="import">⬇️ นำเข้าไฟล์สำรอง</button>
@@ -481,8 +729,9 @@ function viewSettings() {
         <li>กด "เพิ่มทั้งหมด" แล้วเลือกปฏิทิน</li></ol>
         ถ้าแก้เวลาภายหลัง ให้ลบนัดเก่าในปฏิทินแล้วเพิ่มใหม่
       </div>
-      <p class="muted small" style="text-align:center;margin-top:20px">Nevplan เวอร์ชัน 1.0</p>
+      <p class="muted small" style="text-align:center;margin-top:20px">Nevplan เวอร์ชัน 1.1</p>
     </div>`;
+  document.getElementById('themeForm').addEventListener('change', (e) => setTheme(e.target.value));
 }
 
 /* ---------- ปฏิทิน (.ics) ---------- */
@@ -542,7 +791,13 @@ function openICS(ics) {
 
 /* ---------- สำรอง / นำเข้า ---------- */
 async function exportBackup() {
-  const json = JSON.stringify({ app: 'nevplan', version: 1, exportedAt: new Date().toISOString(), trips }, null, 2);
+  toast('กำลังเตรียมไฟล์สำรอง…');
+  const images = {};
+  for (const id of trips.flatMap((t) => t.steps.flatMap((s) => s.images || []))) {
+    const b = await imgGet(id).catch(() => null);
+    if (b) images[id] = await blobToDataURL(b);
+  }
+  const json = JSON.stringify({ app: 'nevplan', version: 2, exportedAt: new Date().toISOString(), trips, images });
   const name = `nevplan-backup-${todayStr()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -565,13 +820,18 @@ importInput.addEventListener('change', async () => {
     const incoming = Array.isArray(data) ? data : data.trips;
     if (!Array.isArray(incoming) || incoming.some((t) => !t.id || !t.name || !Array.isArray(t.steps))) throw new Error();
     const replaceAll = trips.length === 0 || confirm(`พบ ${incoming.length} ทริปในไฟล์\n\nกด OK = แทนที่ข้อมูลทั้งหมด\nกด Cancel = รวมกับข้อมูลเดิม`);
+    if (data.images) {
+      for (const [id, d] of Object.entries(data.images)) {
+        try { await imgPut(id, await dataURLToBlob(d)); } catch (e) {}
+      }
+    }
     if (replaceAll) trips = incoming;
     else {
       const map = new Map(trips.map((t) => [t.id, t]));
       incoming.forEach((t) => map.set(t.id, t));
       trips = [...map.values()];
     }
-    save(); toast('นำเข้าข้อมูลแล้ว'); render();
+    save(); toast('นำเข้าข้อมูลแล้ว'); render(); gcImages();
   } catch (e) { toast('ไฟล์ไม่ถูกต้อง'); }
 });
 
@@ -594,11 +854,18 @@ $app.addEventListener('click', (e) => {
     case 'saveCal': form && form._saveCal(); break;
     case 'clearTime': form.time.value = ''; break;
     case 'delTrip':
-      if (confirm('ลบทริปนี้และขั้นตอนทั้งหมด?')) { trips = trips.filter((t) => t.id !== tripId); save(); go('#/', true); }
+      if (confirm('ลบทริปนี้และขั้นตอนทั้งหมด?')) {
+        deleteImages(trip.steps.flatMap((s) => s.images || []));
+        trips = trips.filter((t) => t.id !== tripId); save(); go('#/', true);
+      }
       break;
     case 'delStep': {
       const sid = location.hash.split('/')[4];
-      if (confirm('ลบขั้นตอนนี้?')) { trip.steps = trip.steps.filter((s) => s.id !== sid); save(); backOr('#/trip/' + tripId); }
+      if (confirm('ลบขั้นตอนนี้?')) {
+        const st = trip.steps.find((s) => s.id === sid);
+        deleteImages([...(st && st.images || []), ...formState.images]);
+        trip.steps = trip.steps.filter((s) => s.id !== sid); save(); backOr('#/trip/' + tripId);
+      }
       break;
     }
     case 'toggle': {
@@ -621,6 +888,17 @@ $app.addEventListener('click', (e) => {
     }
     case 'calTrip': openICS(buildICS(trip, trip.steps, true)); break;
     case 'export': exportBackup(); break;
+    case 'themeToggle':
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); break;
+    case 'addLink': if (!addPendingLink()) toast('วางลิงก์ก่อนกดเพิ่ม'); break;
+    case 'removeLink': formState.links.splice(Number(el.dataset.i), 1); renderLinks(); break;
+    case 'addImg': imageInput.click(); break;
+    case 'removeImg': formState.removed.push(...formState.images.splice(Number(el.dataset.i), 1)); renderImgGrid(); break;
+    case 'viewForm': openViewer(formState.images, Number(el.dataset.i)); break;
+    case 'view': {
+      const st = trip.steps.find((x) => x.id === el.dataset.step);
+      openViewer(st.images || [], Number(el.dataset.i)); break;
+    }
     case 'import': importInput.click(); break;
   }
 });
@@ -631,6 +909,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 render();
+gcImages();
 </script>
 </body>
 </html>

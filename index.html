@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nevplan">
+<meta name="theme-color" content="#F4F6FB">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Nevplan</title>
+<style>
+  :root {
+    --bg: #F4F6FB; --card: #fff; --primary: #2F6BFF; --primary-soft: #E7EEFF;
+    --text: #1B1F2A; --muted: #7A8194; --border: #E3E7EF;
+    --danger: #E5484D; --success: #22A06B;
+    --top: env(safe-area-inset-top); --bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Sukhumvit Set", "Noto Sans Thai", system-ui, sans-serif; }
+  body { padding-bottom: calc(110px + var(--bottom)); }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  a { color: var(--primary); text-decoration: none; }
+
+  .header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center;
+    padding: calc(var(--top) + 8px) 16px 10px; background: rgba(244,246,251,.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); }
+  .header .side { width: 80px; } .header .side.r { text-align: right; }
+  .header h1 { flex: 1; margin: 0; font-size: 17px; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .link { color: var(--primary); font-size: 16px; }
+  .link.b { font-weight: 700; }
+
+  .brand { padding: calc(var(--top) + 16px) 20px 4px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .brand h1 { margin: 0; font-size: 32px; font-weight: 800; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .gear { font-size: 24px; padding: 6px; }
+
+  .wrap { padding: 16px; }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .list { display: grid; gap: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .name { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 12px; font-weight: 600; color: var(--primary); background: var(--primary-soft);
+    padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .meta { font-size: 14px; margin-top: 6px; }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .track { height: 6px; background: var(--border); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+  .fill { height: 100%; background: var(--success); }
+  .faded { opacity: .55; }
+
+  .empty { text-align: center; padding: 70px 24px; }
+  .empty .big { font-size: 48px; }
+  .empty h2 { font-size: 18px; margin: 12px 0 6px; }
+
+  .fab { position: fixed; left: 16px; right: 16px; bottom: calc(20px + var(--bottom)); z-index: 6; }
+  .btn { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 14px;
+    font-size: 16px; font-weight: 700; background: var(--primary); color: #fff; }
+  .btn:active { opacity: .7; }
+  .btn.soft { background: var(--primary-soft); color: var(--primary); }
+  .btn.danger { background: #FDECEC; color: var(--danger); }
+  .btn + .btn { margin-top: 12px; }
+
+  label.f { display: block; margin-bottom: 16px; }
+  label.f > span, .lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=date], input[type=datetime-local], textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 16px; -webkit-appearance: none; appearance: none; min-height: 48px; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .clearbtn { font-size: 13px; color: var(--danger); margin-top: 6px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: 8px 12px; border-radius: 999px; background: var(--card);
+    border: 1px solid var(--border); font-size: 14px; }
+  .chip input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+  .sec { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 4px; }
+  .sec h2 { font-size: 17px; margin: 0; }
+  .day { font-size: 13px; font-weight: 700; color: var(--primary); margin: 18px 0 8px; }
+  .step { display: flex; gap: 10px; position: relative; }
+  .step:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 44px; bottom: -6px; width: 2px; background: var(--border); }
+  .check { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--primary);
+    background: #fff; margin-top: 14px; color: #fff; font-weight: 800; font-size: 15px; position: relative; z-index: 1; }
+  .step.done .check { background: var(--success); border-color: var(--success); }
+  .scard { flex: 1; min-width: 0; margin-bottom: 10px; padding: 14px; cursor: pointer; }
+  .step.next .scard { box-shadow: 0 0 0 2px var(--primary); }
+  .step.done .scard { opacity: .55; }
+  .step.done .stitle { text-decoration: line-through; }
+  .sno { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .step.next .sno { color: var(--primary); }
+  .stitle { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .route { font-size: 14px; margin-top: 4px; }
+  .details { font-size: 14px; color: var(--muted); margin-top: 6px; white-space: pre-wrap; line-height: 1.45; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  .mini { font-size: 13px; padding: 6px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
+  .spacer { flex: 1; }
+  .mv { font-size: 14px; color: var(--primary); padding: 4px 8px; }
+  .mv:disabled { opacity: .25; }
+  .notes { font-size: 14px; color: var(--muted); margin-top: 10px; white-space: pre-wrap; line-height: 1.45; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + var(--bottom)); transform: translateX(-50%);
+    background: rgba(27,31,42,.92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+    z-index: 20; max-width: 90vw; text-align: center; }
+  .help { font-size: 14px; line-height: 1.6; }
+  .help ol { padding-left: 20px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* ---------- ข้อมูลพื้นฐาน ---------- */
+const KEY = 'nevplan:v1';
+const TYPES = [
+  { key: 'transport', label: 'เดินทาง', icon: '🚆' },
+  { key: 'stay', label: 'ที่พัก', icon: '🏨' },
+  { key: 'activity', label: 'กิจกรรม', icon: '📍' },
+  { key: 'food', label: 'อาหาร', icon: '🍜' },
+  { key: 'other', label: 'อื่นๆ', icon: '📝' },
+];
+const MODES = [
+  { key: 'walk', label: 'เดิน', icon: '🚶', flg: 'w' },
+  { key: 'bts', label: 'BTS', icon: '🚝', flg: 'r' },
+  { key: 'mrt', label: 'MRT', icon: '🚇', flg: 'r' },
+  { key: 'bus', label: 'รถเมล์', icon: '🚌', flg: 'r' },
+  { key: 'train', label: 'รถไฟ', icon: '🚆', flg: 'r' },
+  { key: 'plane', label: 'เครื่องบิน', icon: '✈️', flg: '' },
+  { key: 'boat', label: 'เรือ', icon: '⛴️', flg: 'r' },
+  { key: 'van', label: 'รถตู้', icon: '🚐', flg: 'd' },
+  { key: 'taxi', label: 'แท็กซี่/Grab', icon: '🚕', flg: 'd' },
+  { key: 'car', label: 'รถส่วนตัว', icon: '🚗', flg: 'd' },
+];
+const REMINDERS = [
+  { v: -1, label: 'ไม่เตือน' }, { v: 0, label: 'ตรงเวลา' }, { v: 15, label: '15 นาที' },
+  { v: 30, label: '30 นาที' }, { v: 60, label: '1 ชม.' }, { v: 120, label: '2 ชม.' }, { v: 1440, label: '1 วัน' },
+];
+const HINT = {
+  transport: 'เช่น สายสีเขียว ขึ้นอโศก ลงสยาม ทางออก 3\nชานชาลา 2 / ที่นั่ง 12A / เลขเที่ยวบิน',
+  stay: 'เช่น เลขจอง เวลาเช็กอิน-เช็กเอาต์ เบอร์โทร',
+  activity: 'เช่น เวลาเปิด-ปิด ค่าเข้า สิ่งที่ต้องเตรียม',
+  food: 'เช่น เมนูแนะนำ ต้องจองโต๊ะไหม',
+  other: 'รายละเอียดเพิ่มเติม',
+};
+
+let trips = load();
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(trips)); } catch (e) { toast('บันทึกไม่สำเร็จ: พื้นที่เต็ม'); } }
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = (n) => (n < 10 ? '0' : '') + n;
+const modeOf = (k) => MODES.find((m) => m.key === k);
+const iconOf = (s) => (s.type === 'transport' && modeOf(s.mode)) ? modeOf(s.mode).icon : (TYPES.find((t) => t.key === s.type) || TYPES[4]).icon;
+
+/* ---------- วันที่ (เก็บเป็นเวลาท้องถิ่น 'YYYY-MM-DD' / 'YYYY-MM-DDTHH:mm') ---------- */
+const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+function parseLocal(s) {
+  const [d, t] = s.split('T');
+  const [y, m, dd] = d.split('-').map(Number);
+  const [h, mi] = (t || '0:0').split(':').map(Number);
+  return new Date(y, m - 1, dd, h || 0, mi || 0);
+}
+const localStr = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const todayStr = () => localStr(new Date()).slice(0, 10);
+function fmtDate(s, wd = true) {
+  const d = parseLocal(s.slice(0, 10));
+  const base = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+  return wd ? `${DAYS[d.getDay()]} ${base}` : base;
+}
+const fmtTime = (s) => s.slice(11, 16) + ' น.';
+function fmtRange(a, b) {
+  if (a === b) return fmtDate(a, false);
+  const x = parseLocal(a), y = parseLocal(b);
+  if (x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth())
+    return `${x.getDate()}–${y.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear() + 543}`;
+  return `${fmtDate(a, false)} – ${fmtDate(b, false)}`;
+}
+const dayDiff = (a, b) => Math.round((parseLocal(b.slice(0, 10)) - parseLocal(a.slice(0, 10))) / 86400000);
+function tripStatus(t) {
+  const today = todayStr(), s = dayDiff(today, t.startDate), e = dayDiff(today, t.endDate);
+  if (s > 1) return `อีก ${s} วัน`;
+  if (s === 1) return 'พรุ่งนี้';
+  if (s === 0) return 'วันนี้';
+  if (e >= 0) return 'กำลังเดินทาง';
+  return 'จบทริปแล้ว';
+}
+
+/* ---------- ตัวช่วยหน้าจอ ---------- */
+const $app = document.getElementById('app');
+let lastHash = null;
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+function header(title, backHash, right = '') {
+  return `<div class="header"><div class="side">${backHash !== null ? `<button class="link" data-act="back" data-to="${esc(backHash)}">‹ กลับ</button>` : ''}</div>
+    <h1>${esc(title)}</h1><div class="side r">${right}</div></div>`;
+}
+const fab = (label, act) => `<div class="fab"><button class="btn" data-act="${act}">${label}</button></div>`;
+const chips = (name, items, checked) => `<div class="chips">${items.map((i) =>
+  `<label class="chip"><input type="radio" name="${name}" value="${i.value}" ${String(i.value) === String(checked) ? 'checked' : ''}><span>${esc(i.label)}</span></label>`).join('')}</div>`;
+
+/* ---------- เส้นทาง (hash) ---------- */
+window.addEventListener('hashchange', render);
+function go(h, replace = false) { if (replace) location.replace(h); else location.hash = h; }
+function backOr(h) { if (history.length > 1) history.back(); else go(h, true); }
+
+function render() {
+  const hash = location.hash || '#/';
+  const keepScroll = hash === lastHash;
+  const y = window.scrollY;
+  lastHash = hash;
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+
+  if (!parts.length) viewList();
+  else if (parts[0] === 'settings') viewSettings();
+  else if (parts[0] === 'trip' && parts[1] === 'new') viewTripForm(null);
+  else if (parts[0] === 'trip') {
+    const trip = trips.find((t) => t.id === parts[1]);
+    if (!trip) return go('#/', true);
+    if (!parts[2]) viewTrip(trip);
+    else if (parts[2] === 'edit') viewTripForm(trip);
+    else if (parts[2] === 'step') {
+      const step = parts[3] === 'new' ? null : trip.steps.find((s) => s.id === parts[3]);
+      if (parts[3] !== 'new' && !step) return go('#/trip/' + trip.id, true);
+      viewStepForm(trip, step);
+    }
+  } else return go('#/', true);
+
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+/* ---------- หน้ารายการทริป ---------- */
+function viewList() {
+  const list = [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  $app.innerHTML = `
+    <div class="brand"><div><h1>Nevplan</h1><p>วางแผนการเดินทางทีละขั้นตอน</p></div>
+      <button class="gear" data-act="nav" data-to="#/settings" aria-label="ตั้งค่า">⚙️</button></div>
+    <div class="wrap"><div class="list">
+    ${list.length ? list.map((t) => {
+      const total = t.steps.length, done = t.steps.filter((s) => s.done).length, st = tripStatus(t);
+      return `<div class="card ${st === 'จบทริปแล้ว' ? 'faded' : ''}" data-act="nav" data-to="#/trip/${t.id}">
+        <div class="row"><div class="name">${esc(t.name)}</div><span class="badge">${st}</span></div>
+        ${t.destination ? `<div class="meta">📍 ${esc(t.destination)}</div>` : ''}
+        <div class="meta">📅 ${fmtRange(t.startDate, t.endDate)}</div>
+        <div class="track"><div class="fill" style="width:${total ? (done / total) * 100 : 0}%"></div></div>
+        <div class="small muted" style="margin-top:6px">${total ? `เสร็จแล้ว ${done}/${total} ขั้นตอน` : 'ยังไม่มีขั้นตอน'}</div>
+      </div>`;
+    }).join('') : `<div class="empty"><div class="big">🧳</div><h2>ยังไม่มีทริป</h2>
+      <div class="muted">เริ่มจากตั้งชื่อทริป วันที่ และจุดหมาย แล้วค่อยเพิ่มขั้นตอนการเดินทาง</div></div>`}
+    </div></div>
+    ${fab('+ สร้างทริปใหม่', 'newTrip')}`;
+}
+
+/* ---------- ฟอร์มทริป ---------- */
+function viewTripForm(trip) {
+  const t = trip || { name: '', destination: '', startDate: todayStr(), endDate: todayStr(), notes: '' };
+  $app.innerHTML = `
+    ${header(trip ? 'แก้ไขทริป' : 'ทริปใหม่', trip ? '#/trip/' + trip.id : '#/', `<button class="link b" data-act="submit">บันทึก</button>`)}
+    <form class="wrap" id="form" autocomplete="off">
+      <label class="f"><span>ชื่อทริป *</span><input type="text" name="name" value="${esc(t.name)}" placeholder="เช่น เชียงใหม่ ปีใหม่ 2570" required></label>
+      <label class="f"><span>จุดหมาย</span><input type="text" name="destination" value="${esc(t.destination)}" placeholder="เช่น เชียงใหม่, ญี่ปุ่น"></label>
+      <div class="two">
+        <label class="f"><span>วันไป</span><input type="date" name="startDate" value="${t.startDate}" required></label>
+        <label class="f"><span>วันกลับ</span><input type="date" name="endDate" value="${t.endDate}" required></label>
+      </div>
+      <div class="muted small" id="nights" style="margin:-8px 0 16px"></div>
+      <label class="f"><span>บันทึกทั่วไป</span><textarea name="notes" placeholder="เช่น ของที่ต้องเตรียม เลขจองที่พัก เบอร์ติดต่อ">${esc(t.notes)}</textarea></label>
+      <button class="btn" type="submit">${trip ? 'บันทึกการแก้ไข' : 'สร้างทริป แล้วเพิ่มขั้นตอน'}</button>
+      ${trip ? `<button class="btn danger" type="button" data-act="delTrip">ลบทริป</button>` : ''}
+    </form>`;
+
+  const form = document.getElementById('form');
+  const updNights = () => {
+    const s = form.startDate.value, e = form.endDate.value;
+    if (s && e && e < s) form.endDate.value = s;
+    const n = s && form.endDate.value ? dayDiff(s, form.endDate.value) : 0;
+    document.getElementById('nights').textContent = `รวม ${n + 1} วัน ${n} คืน`;
+    form.endDate.min = s;
+  };
+  form.addEventListener('input', updNights);
+  updNights();
+  if (!trip) setTimeout(() => form.name.focus(), 50);
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = form.name.value.trim();
+    if (!name) return toast('กรุณาใส่ชื่อทริป');
+    const data = {
+      name, destination: form.destination.value.trim(),
+      startDate: form.startDate.value || todayStr(),
+      endDate: form.endDate.value || form.startDate.value || todayStr(),
+      notes: form.notes.value.trim(),
+    };
+    if (trip) { Object.assign(trip, data); save(); backOr('#/trip/' + trip.id); }
+    else {
+      const nt = { id: uid(), ...data, steps: [], createdAt: new Date().toISOString() };
+      trips.unshift(nt); save(); go('#/trip/' + nt.id, true);
+    }
+  });
+}
+
+/* ---------- หน้ารายละเอียดทริป ---------- */
+function mapsUrl(s) {
+  const q = encodeURIComponent;
+  if (s.type === 'transport' && s.from && s.to) {
+    const flg = (modeOf(s.mode) || {}).flg;
+    return `https://maps.apple.com/?saddr=${q(s.from)}&daddr=${q(s.to)}${flg ? '&dirflg=' + flg : ''}`;
+  }
+  const place = s.to || s.from;
+  return place ? `https://maps.apple.com/?q=${q(place)}` : '';
+}
+
+function viewTrip(trip) {
+  const steps = trip.steps;
+  const done = steps.filter((s) => s.done).length;
+  const nextIdx = steps.findIndex((s) => !s.done);
+  const dayKey = (s) => (s.time ? s.time.slice(0, 10) : '');
+  const dayLabel = (s) => {
+    if (!s.time) return 'ไม่ระบุเวลา';
+    const n = dayDiff(trip.startDate, s.time) + 1;
+    return (n >= 1 ? `วันที่ ${n} · ` : '') + fmtDate(s.time);
+  };
+
+  $app.innerHTML = `
+    ${header(trip.name, '#/', `<button class="link" data-act="nav" data-to="#/trip/${trip.id}/edit">แก้ไข</button>`)}
+    <div class="wrap">
+      <div class="card">
+        <div class="name" style="font-size:22px;white-space:normal">${esc(trip.name)}</div>
+        ${trip.destination ? `<div class="meta">📍 ${esc(trip.destination)}</div>` : ''}
+        <div class="meta">📅 ${fmtRange(trip.startDate, trip.endDate)} · ${tripStatus(trip)}</div>
+        <div class="meta">✅ เสร็จแล้ว ${done}/${steps.length} ขั้นตอน</div>
+        ${trip.notes ? `<div class="notes">${esc(trip.notes)}</div>` : ''}
+        ${steps.some((s) => s.time) ? `<div class="actions"><button class="mini" data-act="calTrip">📅 เพิ่มทั้งทริปลงปฏิทิน</button></div>` : ''}
+      </div>
+
+      <div class="sec"><h2>ขั้นตอนการเดินทาง</h2>
+        ${steps.length > 1 ? `<button class="link" style="font-size:14px" data-act="sortTime">เรียงตามเวลา</button>` : ''}</div>
+      ${!steps.length ? `<p class="muted" style="line-height:1.5">ยังไม่มีขั้นตอน กด "เพิ่มขั้นตอน" เพื่อบันทึก เช่น นั่ง BTS ไปหมอชิต → ต่อรถทัวร์ → เช็กอินที่พัก</p>` : ''}
+      <div>
+      ${steps.map((s, i) => {
+        const showDay = i === 0 || dayKey(s) !== dayKey(steps[i - 1]);
+        const rem = REMINDERS.find((r) => r.v === s.reminder);
+        const map = mapsUrl(s);
+        return `${showDay ? `<div class="day">${dayLabel(s)}</div>` : ''}
+        <div class="step ${s.done ? 'done' : ''} ${i === nextIdx ? 'next' : ''}">
+          <button class="check" data-act="toggle" data-id="${s.id}" aria-label="เสร็จแล้ว">${s.done ? '✓' : ''}</button>
+          <div class="card scard" data-act="nav" data-to="#/trip/${trip.id}/step/${s.id}">
+            <div class="row"><span class="sno">ขั้นที่ ${i + 1}${s.time ? ' · ' + fmtTime(s.time) : ''}${i === nextIdx ? ' · ถัดไป' : ''}</span>
+              ${s.time && s.reminder >= 0 ? `<span class="small muted">🔔 ${rem ? rem.label : ''}${s.reminder > 0 ? ' ก่อน' : ''}</span>` : ''}</div>
+            <div class="stitle">${iconOf(s)} ${esc(s.title)}</div>
+            ${s.type === 'transport' && (s.from || s.to) ? `<div class="route">${esc(s.from || '?')} → ${esc(s.to || '?')}</div>` : ''}
+            ${s.type !== 'transport' && s.to ? `<div class="route">📍 ${esc(s.to)}</div>` : ''}
+            ${s.details ? `<div class="details">${esc(s.details)}</div>` : ''}
+            ${s.cost ? `<div class="small muted" style="margin-top:6px">💰 ${esc(s.cost)}</div>` : ''}
+            <div class="actions">
+              ${map ? `<a class="mini" href="${map}" target="_blank" rel="noopener" data-act="link">🗺️ แผนที่</a>` : ''}
+              ${s.time ? `<button class="mini" data-act="calStep" data-id="${s.id}">📅 ปฏิทิน</button>` : ''}
+              <span class="spacer"></span>
+              <button class="mv" data-act="up" data-id="${s.id}" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button class="mv" data-act="down" data-id="${s.id}" ${i === steps.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+      </div>
+    </div>
+    ${fab('+ เพิ่มขั้นตอน', 'newStep')}`;
+  $app.dataset.trip = trip.id;
+}
+
+/* ---------- ฟอร์มขั้นตอน ---------- */
+function viewStepForm(trip, step) {
+  let defTime;
+  if (!step) {
+    const last = [...trip.steps].reverse().find((x) => x.time);
+    defTime = last ? localStr(new Date(parseLocal(last.time).getTime() + 3600000)) : trip.startDate + 'T08:00';
+  }
+  const s = step || { type: 'transport', mode: 'bts', title: '', from: '', to: '', time: defTime, details: '', cost: '', reminder: 30 };
+
+  $app.innerHTML = `
+    ${header(step ? 'แก้ไขขั้นตอน' : 'เพิ่มขั้นตอน', '#/trip/' + trip.id, `<button class="link b" data-act="submit">บันทึก</button>`)}
+    <form class="wrap" id="form" autocomplete="off">
+      <span class="lbl">ประเภท</span>
+      ${chips('type', TYPES.map((t) => ({ value: t.key, label: t.icon + ' ' + t.label })), s.type)}
+      <div id="modeBox">
+        <span class="lbl">เดินทางด้วย</span>
+        ${chips('mode', MODES.map((m) => ({ value: m.key, label: m.icon + ' ' + m.label })), s.mode || 'bts')}
+      </div>
+      <label class="f"><span id="titleLbl">ชื่อขั้นตอน</span><input type="text" name="title" value="${esc(s.title)}"></label>
+      <div class="two" id="fromTo">
+        <label class="f"><span>จาก</span><input type="text" name="from" value="${esc(s.from)}" placeholder="ต้นทาง"></label>
+        <label class="f"><span>ถึง</span><input type="text" name="to" value="${esc(s.to)}" placeholder="ปลายทาง"></label>
+      </div>
+      <label class="f" id="placeBox"><span>สถานที่</span><input type="text" name="place" value="${esc(s.to)}" placeholder="ชื่อสถานที่ / ที่อยู่"></label>
+      <label class="f"><span>วันและเวลา</span><input type="datetime-local" name="time" value="${s.time || ''}">
+        <button type="button" class="clearbtn" data-act="clearTime">ไม่ระบุเวลา</button></label>
+      <span class="lbl">แจ้งเตือนก่อน (ผ่านปฏิทิน iPhone)</span>
+      ${chips('reminder', REMINDERS.map((r) => ({ value: r.v, label: r.label })), s.reminder)}
+      <label class="f"><span>รายละเอียด / วิธีไป</span><textarea name="details" id="details">${esc(s.details)}</textarea></label>
+      <label class="f"><span>ค่าใช้จ่าย</span><input type="text" name="cost" value="${esc(s.cost)}" placeholder="เช่น 47 บาท"></label>
+      <button class="btn" type="submit">บันทึก</button>
+      <button class="btn soft" type="button" data-act="saveCal">บันทึก + เพิ่มลงปฏิทิน</button>
+      ${step ? `<button class="btn danger" type="button" data-act="delStep">ลบขั้นตอน</button>` : ''}
+    </form>`;
+
+  const form = document.getElementById('form');
+  const sync = () => {
+    const type = form.type.value;
+    const tr = type === 'transport';
+    document.getElementById('modeBox').style.display = tr ? '' : 'none';
+    document.getElementById('fromTo').style.display = tr ? '' : 'none';
+    document.getElementById('placeBox').style.display = tr ? 'none' : '';
+    document.getElementById('titleLbl').textContent = tr ? 'ชื่อขั้นตอน (เว้นว่างได้)' : 'ชื่อขั้นตอน *';
+    form.title.placeholder = tr ? 'เช่น นั่ง BTS ไปหมอชิต' : type === 'stay' ? 'เช่น เช็กอินโรงแรม' : type === 'food' ? 'เช่น มื้อเที่ยงร้านข้าวซอย' : 'เช่น เที่ยวดอยสุเทพ';
+    document.getElementById('details').placeholder = HINT[type];
+  };
+  form.addEventListener('change', (e) => { if (e.target.name === 'type') sync(); });
+  sync();
+
+  const doSave = (alsoCal) => {
+    const type = form.type.value, tr = type === 'transport';
+    const mode = tr ? form.mode.value : undefined;
+    const from = tr ? form.from.value.trim() : '';
+    const to = tr ? form.to.value.trim() : form.place.value.trim();
+    let title = form.title.value.trim();
+    if (!title && tr && (from || to)) title = `${modeOf(mode).label} ไป ${to || from}`;
+    if (!title) { toast(tr ? 'กรุณาใส่ชื่อขั้นตอน หรือ ต้นทาง/ปลายทาง' : 'กรุณาใส่ชื่อขั้นตอน'); return; }
+    const data = {
+      type, mode, title, from, to,
+      time: form.time.value || null,
+      reminder: Number(form.reminder.value),
+      details: form.details.value.trim(),
+      cost: form.cost.value.trim(),
+    };
+    let saved;
+    if (step) { Object.assign(step, data); saved = step; }
+    else { saved = { id: uid(), done: false, ...data }; trip.steps.push(saved); }
+    save();
+    if (alsoCal) {
+      if (!saved.time) toast('ต้องระบุวันเวลาก่อนเพิ่มลงปฏิทิน');
+      else openICS(buildICS(trip, [saved], false));
+    }
+    backOr('#/trip/' + trip.id);
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); doSave(false); });
+  form._saveCal = () => doSave(true);
+}
+
+/* ---------- หน้าตั้งค่า / สำรองข้อมูล ---------- */
+function viewSettings() {
+  const nSteps = trips.reduce((a, t) => a + t.steps.length, 0);
+  $app.innerHTML = `
+    ${header('ตั้งค่า', '#/')}
+    <div class="wrap">
+      <div class="card">
+        <div class="name">สำรองข้อมูล</div>
+        <p class="muted" style="font-size:14px;line-height:1.5">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น (${trips.length} ทริป, ${nSteps} ขั้นตอน)
+        ถ้าลบแอปออกจากหน้าจอโฮม ข้อมูลจะหาย ควรสำรองไว้ใน Files หรือ iCloud Drive เป็นระยะ</p>
+        <button class="btn" data-act="export">⬆️ ส่งออกไฟล์สำรอง</button>
+        <button class="btn soft" data-act="import">⬇️ นำเข้าไฟล์สำรอง</button>
+      </div>
+      <div class="card help" style="margin-top:16px">
+        <div class="name">การแจ้งเตือน</div>
+        เว็บแอปบน iPhone ตั้งเตือนตามเวลาเองไม่ได้ จึงใช้ <b>ปฏิทิน iPhone</b> เตือนแทน:
+        <ol><li>ตั้ง "แจ้งเตือนก่อน" ในแต่ละขั้นตอน</li>
+        <li>กด "📅 เพิ่มทั้งทริปลงปฏิทิน" ในหน้าทริป</li>
+        <li>กด "เพิ่มทั้งหมด" แล้วเลือกปฏิทิน</li></ol>
+        ถ้าแก้เวลาภายหลัง ให้ลบนัดเก่าในปฏิทินแล้วเพิ่มใหม่
+      </div>
+      <p class="muted small" style="text-align:center;margin-top:20px">Nevplan เวอร์ชัน 1.0</p>
+    </div>`;
+}
+
+/* ---------- ปฏิทิน (.ics) ---------- */
+function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function fold(line) {
+  const enc = new TextEncoder();
+  let out = '', cur = '', bytes = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (bytes + b > 74) { out += cur + '\r\n '; cur = ''; bytes = 1; }
+    cur += ch; bytes += b;
+  }
+  return out + cur;
+}
+const icsDT = (s) => s.replace(/[-:]/g, '').slice(0, 13) + '00';
+const icsDate = (s) => s.replace(/-/g, '');
+
+function buildICS(trip, steps, withTripEvent) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nevplan//TH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  if (withTripEvent) {
+    const end = localStr(new Date(parseLocal(trip.endDate).getTime() + 86400000)).slice(0, 10);
+    L.push('BEGIN:VEVENT', `UID:${trip.id}-trip@nevplan`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${icsDate(trip.startDate)}`, `DTEND;VALUE=DATE:${icsDate(end)}`,
+      `SUMMARY:${icsEsc('🧳 ' + trip.name)}`);
+    if (trip.destination) L.push(`LOCATION:${icsEsc(trip.destination)}`);
+    if (trip.notes) L.push(`DESCRIPTION:${icsEsc(trip.notes)}`);
+    L.push('END:VEVENT');
+  }
+  steps.filter((s) => s.time).forEach((s) => {
+    const endT = localStr(new Date(parseLocal(s.time).getTime() + 30 * 60000));
+    const desc = [
+      s.type === 'transport' && (s.from || s.to) ? `${s.from || '?'} → ${s.to || '?'}` : '',
+      s.details, s.cost ? 'ค่าใช้จ่าย: ' + s.cost : '', 'ทริป: ' + trip.name,
+    ].filter(Boolean).join('\n');
+    L.push('BEGIN:VEVENT', `UID:${s.id}@nevplan`, `DTSTAMP:${stamp}`,
+      `DTSTART:${icsDT(s.time)}`, `DTEND:${icsDT(endT)}`,
+      `SUMMARY:${icsEsc(iconOf(s) + ' ' + s.title)}`, `DESCRIPTION:${icsEsc(desc)}`);
+    if (s.to) L.push(`LOCATION:${icsEsc(s.to)}`);
+    if (s.reminder >= 0) {
+      L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(s.title)}`, `TRIGGER:-PT${s.reminder}M`, 'END:VALARM');
+    }
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
+
+function openICS(ics) {
+  // Safari เปิดไฟล์ text/calendar แล้วแสดงหน้าต่าง "เพิ่มลงปฏิทิน"
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* ---------- สำรอง / นำเข้า ---------- */
+async function exportBackup() {
+  const json = JSON.stringify({ app: 'nevplan', version: 1, exportedAt: new Date().toISOString(), trips }, null, 2);
+  const name = `nevplan-backup-${todayStr()}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Nevplan backup' }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+const importInput = document.getElementById('importFile');
+importInput.addEventListener('change', async () => {
+  const f = importInput.files[0];
+  importInput.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const incoming = Array.isArray(data) ? data : data.trips;
+    if (!Array.isArray(incoming) || incoming.some((t) => !t.id || !t.name || !Array.isArray(t.steps))) throw new Error();
+    const replaceAll = trips.length === 0 || confirm(`พบ ${incoming.length} ทริปในไฟล์\n\nกด OK = แทนที่ข้อมูลทั้งหมด\nกด Cancel = รวมกับข้อมูลเดิม`);
+    if (replaceAll) trips = incoming;
+    else {
+      const map = new Map(trips.map((t) => [t.id, t]));
+      incoming.forEach((t) => map.set(t.id, t));
+      trips = [...map.values()];
+    }
+    save(); toast('นำเข้าข้อมูลแล้ว'); render();
+  } catch (e) { toast('ไฟล์ไม่ถูกต้อง'); }
+});
+
+/* ---------- จัดการการแตะ ---------- */
+$app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'link') return; // ปล่อยให้ลิงก์ทำงานตามปกติ
+  const tripId = (location.hash.match(/^#\/trip\/([^/]+)/) || [])[1];
+  const trip = trips.find((t) => t.id === tripId);
+  const form = document.getElementById('form');
+
+  switch (act) {
+    case 'nav': go(el.dataset.to); break;
+    case 'back': backOr(el.dataset.to); break;
+    case 'newTrip': go('#/trip/new'); break;
+    case 'newStep': go(`#/trip/${tripId}/step/new`); break;
+    case 'submit': form && form.requestSubmit(); break;
+    case 'saveCal': form && form._saveCal(); break;
+    case 'clearTime': form.time.value = ''; break;
+    case 'delTrip':
+      if (confirm('ลบทริปนี้และขั้นตอนทั้งหมด?')) { trips = trips.filter((t) => t.id !== tripId); save(); go('#/', true); }
+      break;
+    case 'delStep': {
+      const sid = location.hash.split('/')[4];
+      if (confirm('ลบขั้นตอนนี้?')) { trip.steps = trip.steps.filter((s) => s.id !== sid); save(); backOr('#/trip/' + tripId); }
+      break;
+    }
+    case 'toggle': {
+      const s = trip.steps.find((x) => x.id === el.dataset.id);
+      s.done = !s.done; save(); render(); break;
+    }
+    case 'up': case 'down': {
+      const i = trip.steps.findIndex((x) => x.id === el.dataset.id);
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= trip.steps.length) break;
+      [trip.steps[i], trip.steps[j]] = [trip.steps[j], trip.steps[i]];
+      save(); render(); break;
+    }
+    case 'sortTime':
+      trip.steps.sort((a, b) => (!a.time && !b.time) ? 0 : !a.time ? 1 : !b.time ? -1 : a.time.localeCompare(b.time));
+      save(); render(); toast('เรียงตามเวลาแล้ว'); break;
+    case 'calStep': {
+      const s = trip.steps.find((x) => x.id === el.dataset.id);
+      openICS(buildICS(trip, [s], false)); break;
+    }
+    case 'calTrip': openICS(buildICS(trip, trip.steps, true)); break;
+    case 'export': exportBackup(); break;
+    case 'import': importInput.click(); break;
+  }
+});
+
+/* ---------- เริ่มต้น ---------- */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+render();
+</script>
+</body>
+</html>
